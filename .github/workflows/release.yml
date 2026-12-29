@@ -1,0 +1,165 @@
+name: KomaFlow Release & Controlled Rollout
+
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: "Release rollout channel"
+        required: true
+        default: "beta"
+        type: choice
+        options:
+          - canary
+          - beta
+          - stable
+      rollout_percent:
+        description: "Staged rollout percentage (1-100)"
+        required: true
+        default: "25"
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  validate-and-web:
+    name: Typecheck & Build Web Studio
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Guard against committed secrets
+        run: |
+          if grep -rnE "AIza[0-9A-Za-z_-]{35}|GEMINI_API_KEY=['\"][^MY]" src android ios server.ts 2>/dev/null; then
+            echo "ERROR: Potential hardcoded API key detected."
+            exit 1
+          fi
+
+      - name: Lint & Build
+        run: |
+          npm run lint
+          npm run build
+
+      - name: Upload Web bundle artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: komaflow-web-dist
+          path: dist/
+
+  build-android:
+    name: Build Android Release Artifact
+    runs-on: ubuntu-latest
+    needs: validate-and-web
+    env:
+      RELEASE_VERSION_NAME: ${{ github.ref_name }}
+      RELEASE_BUILD_NUMBER: ${{ github.run_number }}
+      KOMAFLOW_API_BASE_URL: ${{ secrets.KOMAFLOW_API_BASE_URL }}
+      KOMAFLOW_RELEASE_CHANNEL: ${{ github.event.inputs.channel || 'stable' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - name: Decode Android keystore from secret (optional on unsigned builds)
+        if: ${{ secrets.ANDROID_KEYSTORE_BASE64 != '' }}
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > android/app/release.keystore
+          echo "ANDROID_KEYSTORE_PATH=release.keystore" >> $GITHUB_ENV
+
+      - name: Verify Gradle configuration & build AAB
+        if: hashFiles('android/gradlew') != ''
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          cd android && chmod +x gradlew && ./gradlew :app:bundleRelease --stacktrace
+
+      - name: Upload Android bundle artifact
+        if: hashFiles('android/app/build/outputs/bundle/release/*.aab') != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: komaflow-android-aab
+          path: android/app/build/outputs/bundle/release/*.aab
+
+  build-ios:
+    name: Build iOS Metal Archive
+    runs-on: macos-15
+    needs: validate-and-web
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install CocoaPods dependencies
+        if: hashFiles('ios/Podfile.lock') != ''
+        run: |
+          cd ios && pod install --repo-update
+
+      - name: Build Swift Package Engine (Metal & CoreImage)
+        run: |
+          swift build --package-path ios --configuration release
+
+      - name: Archive iOS binary (when Xcode project is present)
+        if: hashFiles('ios/KomaFlowStudio.xcworkspace/contents.xcworkspacedata') != ''
+        run: |
+          xcodebuild archive \
+            -workspace ios/KomaFlowStudio.xcworkspace \
+            -scheme KomaFlowStudio \
+            -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath build/KomaFlowStudio.xcarchive \
+            CODE_SIGNING_ALLOWED=NO
+
+  publish-release:
+    name: Publish GitHub Release & Rollout Manifest
+    runs-on: ubuntu-latest
+    needs: [validate-and-web, build-android, build-ios]
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release'
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download built artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-artifacts
+
+      - name: Generate SHA-256 checksums & rollout manifest
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+          CHANNEL: ${{ github.event.inputs.channel || 'stable' }}
+          ROLLOUT: ${{ github.event.inputs.rollout_percent || '100' }}
+        run: |
+          VERSION="${TAG_NAME#v}"
+          mkdir -p dist-release
+          tar -czf "dist-release/komaflow-web-${VERSION}.tar.gz" -C release-artifacts/komaflow-web-dist .
+          cp release-manifest.json "dist-release/release-manifest-${VERSION}.json"
+          cd dist-release && sha256sum * > SHA256SUMS.txt
+
+      - name: Attach artifacts to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: dist-release/*
+          generate_release_notes: true
