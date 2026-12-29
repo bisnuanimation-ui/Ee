@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { ProjectRecord } from '../types/studio';
 import { RigPresetId } from '../lib/sampleRigs';
-import { ChevronDown, ChevronUp, ImagePlus, Minus, Pencil, Plus, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, FilePlus2, Minus, Pencil, Plus, X } from 'lucide-react';
 
 interface NewProjectModalProps {
   currentProject: ProjectRecord;
@@ -98,6 +98,7 @@ export function NewProjectModal({
   const [customW, setCustomW] = useState(960);
   const [customH, setCustomH] = useState(640);
   const [showCustomEdit, setShowCustomEdit] = useState(false);
+  const [projectName, setProjectName] = useState('');
 
   const [openTierId, setOpenTierId] = useState<string | null>(null);
   const [fpsDialog, setFpsDialog] = useState<{ label: string; w: number; h: number } | null>(null);
@@ -115,9 +116,10 @@ export function NewProjectModal({
   }, [fps, fpsDialog]);
 
   const createAndClose = (label: string, w: number, h: number, chosenFps = 12, rig: RigPresetId = 'blank') => {
+    const trimmed = projectName.trim();
     const project: ProjectRecord = {
       id: `proj-${Date.now()}`,
-      name: `${label} ${savedProjects.length + 1}`,
+      name: trimmed || `${label} ${savedProjects.length + 1}`,
       width: Math.max(256, Math.min(4096, w)),
       height: Math.max(192, Math.min(4096, h)),
       fps: chosenFps,
@@ -241,17 +243,22 @@ export function NewProjectModal({
 
         {/* Scrollable Vertical Preset Rows */}
         <div className="flex-1 overflow-y-auto studio-scroll">
-          {/* Quick Sample Rig Row */}
-          <div className="border-b border-[#E4E4E7] bg-white">
+          {/* Project Name + Quick Blank File Creation */}
+          <div className="border-b border-[#E4E4E7] bg-white p-3.5 space-y-2.5">
+            <input
+              type="text"
+              value={projectName}
+              onChange={(e) => setProjectName(e.target.value)}
+              placeholder="প্রজেক্ট বা নতুন ফাইলের নাম লিখুন (যেমন: Episode 1)"
+              className="w-full px-3 py-2 text-xs rounded-lg border border-[#D4D4D8] bg-[#FAFAFA] text-[#111827] focus:outline-none focus:ring-2 focus:ring-[#2B7FF7]"
+            />
             <button
               type="button"
-              onClick={() => createAndClose('Character Demo', 960, 640, 12, 'hopper')}
-              className="w-full px-4 py-3 flex items-center gap-3 hover:bg-[#F4F4F5] text-left"
+              onClick={() => createAndClose('Blank File', 960, 640, 12, 'blank')}
+              className="w-full px-3.5 py-2.5 rounded-lg bg-[#2B7FF7] hover:bg-[#1d6fe6] text-white flex items-center justify-center gap-2 text-xs font-semibold transition-colors"
             >
-              <ImagePlus className="w-5 h-5 text-[#2B7FF7]" />
-              <span className="text-[14px] font-medium text-[#111827]">
-                Starter Character Animation (12 frames)
-              </span>
+              <FilePlus2 className="w-4 h-4" />
+              Create New Blank File (Empty Canvas)
             </button>
           </div>
 

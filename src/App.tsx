@@ -58,7 +58,7 @@ import { GalleryView } from './components/GalleryView';
 import { InBetweenPanel } from './components/InBetweenPanel';
 import { PrinciplesPanel } from './components/PrinciplesPanel';
 import { ColorGradePanel } from './components/ColorGradePanel';
-import { EnginePanel } from './components/EnginePanel';
+import { EnginePanel, OFFLINE_MODEL_PACKS, OfflineModelPackMeta } from './components/EnginePanel';
 import { BuildHubPanel } from './components/BuildHubPanel';
 import { ExportModal } from './components/ExportModal';
 import { NewProjectModal } from './components/NewProjectModal';
@@ -151,11 +151,13 @@ const INITIAL_PRINCIPLES: ActivePrinciple[] = [
 const ENGINE_MODE_STORAGE_KEY = 'komaflow_engine_mode_v1';
 const ONLINE_PROVIDER_STORAGE_KEY = 'komaflow_online_provider_v1';
 const OFFLINE_PACKS_STORAGE_KEY = 'komaflow_offline_packs_v1';
+const ACTIVE_OFFLINE_MODEL_STORAGE_KEY = 'komaflow_active_offline_model_v1';
 const AUTO_PRINCIPLES_STORAGE_KEY = 'komaflow_auto_principles_v1';
 const DRAW_STYLE_STORAGE_KEY = 'komaflow_draw_style_v1';
 const DEFAULT_BRIDGE_STORAGE_KEY = 'komaflow_default_bridge_v1';
 const PENCIL_STYLE_STORAGE_KEY = 'komaflow_pencil_style_v1';
 const INBETWEEN_RENDER_MODE_STORAGE_KEY = 'komaflow_inbetween_render_mode_v1';
+const START_BLANK_STORAGE_KEY = 'komaflow_start_blank_v1';
 
 type FloatingSheet =
   | 'none'
@@ -242,17 +244,26 @@ export default function App() {
   const [hasSelection, setHasSelection] = useState(false);
   const [localBackupEnabled, setLocalBackupEnabled] = useState(true);
 
+  const [startBlankOnLaunch, setStartBlankOnLaunch] = useState<boolean>(() => {
+    try {
+      const v = localStorage.getItem(START_BLANK_STORAGE_KEY);
+      return v === null ? true : v === 'true';
+    } catch {
+      return true;
+    }
+  });
+
   const [savedProjects, setSavedProjects] = useState<ProjectRecord[]>(() => {
     try {
       const raw = localStorage.getItem(PROJECTS_STORAGE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length > 0) return parsed as ProjectRecord[];
+        if (Array.isArray(parsed)) return parsed as ProjectRecord[];
       }
     } catch {
       // Ignore storage errors
     }
-    return [DEFAULT_PROJECT];
+    return [];
   });
   const [currentProject, setCurrentProject] = useState<ProjectRecord>(
     () => savedProjects[0] ?? DEFAULT_PROJECT
@@ -384,7 +395,20 @@ export default function App() {
     } catch {
       // Ignore parse errors
     }
-    return { 'gemma-4bit': true, 'rife-interp': true, 'whisper-base': true };
+    return {
+      'gemma-4bit': true,
+      'anime-pose-pack': true,
+      'rife-interp': true,
+      'whisper-base': true,
+    };
+  });
+  const [activeOfflineModel, setActiveOfflineModel] = useState<string>(() => {
+    try {
+      const v = localStorage.getItem(ACTIVE_OFFLINE_MODEL_STORAGE_KEY);
+      return v || 'gemma-4bit';
+    } catch {
+      return 'gemma-4bit';
+    }
   });
 
   const [autoPrinciples, setAutoPrinciples] = useState<boolean>(() => {
@@ -446,15 +470,18 @@ export default function App() {
       localStorage.setItem(ENGINE_MODE_STORAGE_KEY, engineMode);
       localStorage.setItem(ONLINE_PROVIDER_STORAGE_KEY, onlineProvider);
       localStorage.setItem(OFFLINE_PACKS_STORAGE_KEY, JSON.stringify(offlinePacks));
+      localStorage.setItem(ACTIVE_OFFLINE_MODEL_STORAGE_KEY, activeOfflineModel);
       localStorage.setItem(AUTO_PRINCIPLES_STORAGE_KEY, String(autoPrinciples));
       localStorage.setItem(DRAW_STYLE_STORAGE_KEY, drawStyle);
       localStorage.setItem(DEFAULT_BRIDGE_STORAGE_KEY, String(defaultBridgeCount));
       localStorage.setItem(PENCIL_STYLE_STORAGE_KEY, pencilStyle);
       localStorage.setItem(INBETWEEN_RENDER_MODE_STORAGE_KEY, inbetweenRenderMode);
+      localStorage.setItem(START_BLANK_STORAGE_KEY, String(startBlankOnLaunch));
     } catch {
       // Ignore storage errors
     }
   }, [
+    activeOfflineModel,
     autoPrinciples,
     defaultBridgeCount,
     drawStyle,
@@ -463,11 +490,8 @@ export default function App() {
     offlinePacks,
     onlineProvider,
     pencilStyle,
+    startBlankOnLaunch,
   ]);
-
-  const toggleOfflinePack = (id: string) => {
-    setOfflinePacks((prev) => ({ ...prev, [id]: !prev[id] }));
-  };
 
   const toggleSheet = (sheet: FloatingSheet) => {
     setActiveSheet((cur) => (cur === sheet ? 'none' : sheet));
@@ -488,6 +512,73 @@ export default function App() {
       window.setTimeout(() => setNotice(null), 3200);
     }
   }, []);
+
+  const handleDownloadOfflinePack = useCallback(
+    (id: string, payload: OfflineModelPackMeta['cachePayload']) => {
+      try {
+        localStorage.setItem(
+          `komaflow_pack_${id}`,
+          JSON.stringify({ ...payload, cachedAt: new Date().toISOString() })
+        );
+      } catch {
+        // Ignore storage quota errors
+      }
+      setOfflinePacks((prev) => ({ ...prev, [id]: true }));
+      const meta = OFFLINE_MODEL_PACKS.find((p) => p.id === id);
+      if (meta?.best || !offlinePacks[activeOfflineModel]) {
+        setActiveOfflineModel(id);
+      }
+      showToast(
+        meta?.category === 'openweight'
+          ? `${meta.title} প্রোফাইল ও মডেল ID সেভ করা হয়েছে`
+          : `${meta ? meta.title : id} ডাউনলোড ও ক্যাশ করা হয়েছে`
+      );
+    },
+    [activeOfflineModel, offlinePacks, showToast]
+  );
+
+  const handleDeleteOfflinePack = useCallback(
+    (id: string) => {
+      try {
+        localStorage.removeItem(`komaflow_pack_${id}`);
+      } catch {
+        // Ignore storage errors
+      }
+      const nextPacks = { ...offlinePacks, [id]: false };
+      setOfflinePacks(nextPacks);
+      if (activeOfflineModel === id) {
+        const fallback = OFFLINE_MODEL_PACKS.find((p) => p.id !== id && nextPacks[p.id]);
+        setActiveOfflineModel(fallback ? fallback.id : '');
+      }
+      const meta = OFFLINE_MODEL_PACKS.find((p) => p.id === id);
+      showToast(`${meta ? meta.title : id} ডিলিট করা হয়েছে`);
+    },
+    [activeOfflineModel, offlinePacks, showToast]
+  );
+
+  const handleClearAllOfflinePacks = useCallback(() => {
+    const emptyState: Record<string, boolean> = {};
+    for (const pack of OFFLINE_MODEL_PACKS) {
+      emptyState[pack.id] = false;
+      try {
+        localStorage.removeItem(`komaflow_pack_${pack.id}`);
+      } catch {
+        // Ignore storage errors
+      }
+    }
+    setOfflinePacks(emptyState);
+    setActiveOfflineModel('');
+    showToast('সব অফলাইন মডেল ডিলিট করা হয়েছে');
+  }, [showToast]);
+
+  const handleSelectActiveOfflineModel = useCallback(
+    (id: string) => {
+      setActiveOfflineModel(id);
+      const meta = OFFLINE_MODEL_PACKS.find((p) => p.id === id);
+      showToast(`Active offline model: ${meta ? meta.title : id}`);
+    },
+    [showToast]
+  );
 
   const loadRigPreset = useCallback(
     async (preset: RigPresetId) => {
@@ -537,7 +628,7 @@ export default function App() {
   );
 
   useEffect(() => {
-    void loadRigPreset('hopper');
+    void loadRigPreset('blank');
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -652,17 +743,60 @@ export default function App() {
     [currentProject.id, firstFrameUrl, showToast]
   );
 
+  const handleCreateBlankFile = useCallback(
+    (customName?: string) => {
+      const nextNum = savedProjects.length + 1;
+      const blankProj: ProjectRecord = {
+        id: `proj-${Date.now()}`,
+        name: customName?.trim() || `Blank File ${nextNum}`,
+        width: 960,
+        height: 640,
+        fps: 12,
+        targetFrameCount: 12,
+        paperColor: '#FFFFFF',
+        updatedAt: new Date().toISOString(),
+      };
+      handleCreateProject(blankProj, 'blank');
+    },
+    [handleCreateProject, savedProjects.length]
+  );
+
+  const handleClearCurrentCanvas = useCallback(() => {
+    setIsPlaying(false);
+    setActiveSheet('none');
+    void loadRigPreset('blank');
+    showToast('ক্যানভাস পরিষ্কার করে ফাঁকা করা হয়েছে');
+  }, [loadRigPreset, showToast]);
+
   const handleBatchDeleteProjects = useCallback(
     (ids: string[]) => {
       setSavedProjects((prev) => {
         const next = prev.filter((p) => !ids.includes(p.id));
-        if (next.length === 0) return prev;
-        if (ids.includes(currentProject.id)) setCurrentProject(next[0]);
+        if (next.length === 0) {
+          setCurrentProject(DEFAULT_PROJECT);
+          void loadRigPreset('blank');
+        } else if (ids.includes(currentProject.id)) {
+          setCurrentProject(next[0]);
+        }
         return next;
       });
+      showToast('সিলেক্ট করা ফাইল ডিলিট করা হয়েছে');
     },
-    [currentProject.id]
+    [currentProject.id, loadRigPreset, showToast]
   );
+
+  const handleDeleteAllProjects = useCallback(() => {
+    setSavedProjects([]);
+    setCurrentProject(DEFAULT_PROJECT);
+    setIsPlaying(false);
+    void loadRigPreset('blank');
+    try {
+      localStorage.removeItem(PROJECTS_STORAGE_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    showToast('সব প্রজেক্ট ও ফাইল ডিলিট করা হয়েছে');
+  }, [loadRigPreset, showToast]);
 
   useEffect(() => {
     if (!firstFrameUrl || !lastFrameUrl) return;
@@ -1679,6 +1813,7 @@ export default function App() {
           onToggleLocalBackup={() => setLocalBackupEnabled((v) => !v)}
           onOpenProject={handleSelectProject}
           onNewCanvas={() => setShowNewProject(true)}
+          onNewBlankFile={() => handleCreateBlankFile()}
           onDuplicateProject={handleDuplicateProject}
           onDeleteProjects={handleBatchDeleteProjects}
           onExportProject={(p) => {
@@ -1790,14 +1925,29 @@ export default function App() {
                 engineMode={engineMode}
                 onlineProvider={onlineProvider}
                 offlinePacks={offlinePacks}
+                activeOfflineModel={activeOfflineModel}
                 autoPrinciples={autoPrinciples}
                 drawStyle={drawStyle}
                 pencilStyle={pencilStyle}
                 inbetweenRenderMode={inbetweenRenderMode}
                 defaultBridgeCount={defaultBridgeCount}
+                projects={savedProjects}
+                currentProjectId={currentProject.id}
+                startBlankOnLaunch={startBlankOnLaunch}
+                onChangeStartBlankOnLaunch={setStartBlankOnLaunch}
+                onOpenNewProjectModal={() => setShowNewProject(true)}
+                onCreateBlankFile={handleCreateBlankFile}
+                onOpenGallery={() => setMode('gallery')}
+                onOpenProject={(proj) => handleSelectProject(proj, false)}
+                onDeleteProject={(id) => handleBatchDeleteProjects([id])}
+                onDeleteAllProjects={handleDeleteAllProjects}
+                onClearCurrentCanvas={handleClearCurrentCanvas}
                 onChangeEngineMode={setEngineMode}
                 onChangeOnlineProvider={setOnlineProvider}
-                onToggleOfflinePack={toggleOfflinePack}
+                onDownloadOfflinePack={handleDownloadOfflinePack}
+                onDeleteOfflinePack={handleDeleteOfflinePack}
+                onClearAllOfflinePacks={handleClearAllOfflinePacks}
+                onSelectActiveOfflineModel={handleSelectActiveOfflineModel}
                 onChangeAutoPrinciples={setAutoPrinciples}
                 onChangeDrawStyle={setDrawStyle}
                 onChangePencilStyle={setPencilStyle}

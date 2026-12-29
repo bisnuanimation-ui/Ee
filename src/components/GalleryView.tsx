@@ -4,6 +4,7 @@ import {
   CheckSquare,
   ChevronLeft,
   Copy,
+  FilePlus2,
   Film,
   Info,
   MoreHorizontal,
@@ -24,6 +25,7 @@ interface GalleryViewProps {
   onToggleLocalBackup: () => void;
   onOpenProject: (project: ProjectRecord, autoPlay?: boolean) => void;
   onNewCanvas: () => void;
+  onNewBlankFile: () => void;
   onDuplicateProject: (project: ProjectRecord) => void;
   onDeleteProjects: (ids: string[]) => void;
   onExportProject: (project: ProjectRecord) => void;
@@ -39,6 +41,7 @@ export function GalleryView({
   onToggleLocalBackup,
   onOpenProject,
   onNewCanvas,
+  onNewBlankFile,
   onDuplicateProject,
   onDeleteProjects,
   onExportProject,
@@ -143,7 +146,7 @@ export function GalleryView({
             </button>
             <button
               type="button"
-              disabled={selectedIds.length === 0 || projects.length - selectedIds.length < 1}
+              disabled={selectedIds.length === 0}
               onClick={() => {
                 onDeleteProjects(selectedIds);
                 setSelectedIds([]);
@@ -157,9 +160,42 @@ export function GalleryView({
         </div>
       )}
 
-      {/* Clean White Artwork Grid matching video 00:11 */}
+      {/* Clean White Artwork Grid or Empty State */}
       <div className="flex-1 overflow-y-auto studio-scroll p-3.5">
-        <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
+        {projects.length === 0 ? (
+          <div className="h-full min-h-[260px] flex flex-col items-center justify-center text-center px-4 gap-3">
+            <div className="w-14 h-14 rounded-2xl bg-[#E5E7EB] flex items-center justify-center text-[#52525B]">
+              <FilePlus2 className="w-7 h-7" />
+            </div>
+            <div className="space-y-1">
+              <div className="text-sm font-bold text-[#111827]">
+                এখনো কোনো প্রজেক্ট বা ফাইল তৈরি করা হয়নি
+              </div>
+              <div className="text-xs text-[#6B7280] max-w-xs">
+                আগে থেকে কোনো ডেমো ফাইল রাখা হয়নি। নতুন প্রজেক্ট বা একদম ফাঁকা ফাইল তৈরি করে শুরু করুন।
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+              <button
+                type="button"
+                onClick={onNewCanvas}
+                className="px-4 py-2 rounded-xl bg-[#007AFF] hover:bg-[#0066d6] text-white text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" />
+                New Project
+              </button>
+              <button
+                type="button"
+                onClick={onNewBlankFile}
+                className="px-4 py-2 rounded-xl bg-white hover:bg-[#F4F4F5] text-[#111827] border border-[#D4D4D8] text-xs font-semibold inline-flex items-center gap-1.5"
+              >
+                <FilePlus2 className="w-4 h-4" />
+                New Blank File
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="max-w-5xl mx-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3.5">
           {projects.map((project) => {
             const isCurrent = project.id === currentProjectId;
             const isFocused = project.id === activeId;
@@ -231,7 +267,8 @@ export function GalleryView({
               </div>
             );
           })}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Exact Light Bottom Toolbar matching video 00:07 & 00:11: + | (i) | ▶ | Share | ••• | Edit */}
