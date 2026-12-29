@@ -116,6 +116,20 @@ async function startServer() {
     try {
       const files = [
         {
+          id: 'apk-workflow',
+          path: '.github/workflows/build-apk.yml',
+          label: 'APK Workflow (GitHub)',
+          language: 'yaml',
+          content: safeReadRepoFile('.github/workflows/build-apk.yml'),
+        },
+        {
+          id: 'capacitor',
+          path: 'capacitor.config.json',
+          label: 'Capacitor Config',
+          language: 'json',
+          content: safeReadRepoFile('capacitor.config.json'),
+        },
+        {
           id: 'gradle',
           path: 'android/app/build.gradle.kts',
           label: 'Android Gradle',

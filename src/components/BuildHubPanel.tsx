@@ -12,7 +12,7 @@ import {
 
 export function BuildHubPanel() {
   const [files, setFiles] = useState<BuildFileItem[]>([]);
-  const [activeFileId, setActiveFileId] = useState('gradle');
+  const [activeFileId, setActiveFileId] = useState('apk-workflow');
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [channel, setChannel] = useState<'stable' | 'beta' | 'canary'>('stable');
   const [versionInfo, setVersionInfo] = useState<VersionInfo | null>(null);
