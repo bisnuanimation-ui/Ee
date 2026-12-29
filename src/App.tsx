@@ -33,6 +33,7 @@ import {
 } from './types/studio';
 import { DEFAULT_GRADE } from './lib/principles';
 import { runOfflineDirector } from './lib/offlineDirector';
+import { getLoadedWebLlmModelId, runRealWebLlmChat } from './lib/webllmEngine';
 import { analyzeFramePairForPrinciples } from './lib/principleAnalyzer';
 import { generateRigDataUrls, RigPresetId } from './lib/sampleRigs';
 import {
@@ -1467,7 +1468,7 @@ export default function App() {
     ]);
     setAssistantBusy(true);
     try {
-      // Offline mode: 100% local on-device execution with zero network calls
+      // Offline mode: use real loaded WebGPU model if available + local drawing/animation actions
       if (engineMode === 'offline' || !navigator.onLine) {
         const offlineRes = runOfflineDirector(trimmed, principles, autoPrinciples);
         if (offlineRes.recommendedPrinciples && offlineRes.recommendedPrinciples.length > 0) {
@@ -1476,12 +1477,22 @@ export default function App() {
         if (offlineRes.actions.length > 0) {
           await executeDirectorActions(offlineRes.actions);
         }
+        let replyText = offlineRes.reply;
+        const loadedWebLlm = getLoadedWebLlmModelId();
+        if (loadedWebLlm) {
+          try {
+            const llmReply = await runRealWebLlmChat(trimmed);
+            replyText = `${llmReply}\n\n[WebGPU: ${loadedWebLlm}]`;
+          } catch {
+            replyText = offlineRes.reply;
+          }
+        }
         setAssistantMessages((prev) => [
           ...prev,
           {
             id: `a-${Date.now()}`,
             role: 'assistant',
-            text: offlineRes.reply,
+            text: replyText,
             actions: offlineRes.actions,
           },
         ]);

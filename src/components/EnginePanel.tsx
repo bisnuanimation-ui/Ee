@@ -7,8 +7,8 @@ import {
   OnlineProvider,
   ProjectRecord,
 } from '../types/studio';
+import { RealModelManager } from './RealModelManager';
 import {
-  Brain,
   Check,
   Cloud,
   Copy,
@@ -117,134 +117,6 @@ export const OFFLINE_MODEL_PACKS: OfflineModelPackMeta[] = [
       capabilities: ['bn-bd-speech', 'en-us-speech', 'interim-transcript'],
     },
   },
-  // Free compact (~75 MB – 1.0 GB) open-weight model profiles
-  {
-    id: 'gemma-3-1b-q4',
-    category: 'openweight',
-    title: 'Gemma 3 1B IT (Q4)',
-    subtitle: 'বাংলা ও ইংরেজি ডিরেকশন, স্টোরিবোর্ড স্ক্রিপ্ট ও প্রিন্সিপাল প্ল্যানিংয়ের জন্য সেরা ~1 GB মডেল',
-    engineLabel: 'Free Open-Weight · WebGPU / GGUF',
-    sizeLabel: 'Profile slot',
-    fullWeightLabel: '~700 MB',
-    ramLabel: '1.5–2 GB RAM',
-    licenseLabel: 'Free · Gemma Open',
-    repoId: 'onnx-community/gemma-3-1b-it-ONNX-GQA',
-    recommended: true,
-    icon: Brain,
-    cachePayload: {
-      version: '3.0.0',
-      engine: 'gemma-3-1b-it-q4',
-      category: 'openweight',
-      repoId: 'onnx-community/gemma-3-1b-it-ONNX-GQA',
-      approxWeightSize: '~700 MB',
-      capabilities: ['bangla-english', 'storyboard-plan', 'director-json'],
-    },
-  },
-  {
-    id: 'qwen25-0.5b-q4',
-    category: 'openweight',
-    title: 'Qwen 2.5 0.5B Instruct (Q4)',
-    subtitle: 'কম র‍্যামের ফোনে সবচেয়ে দ্রুত ফ্রি বাংলা/ইংরেজি JSON কমান্ড ও ছোট শট প্ল্যানিং মডেল',
-    engineLabel: 'Free Open-Weight · Fast Mobile',
-    sizeLabel: 'Profile slot',
-    fullWeightLabel: '~400 MB',
-    ramLabel: '1 GB RAM',
-    licenseLabel: 'Free · Apache 2.0',
-    repoId: 'Qwen/Qwen2.5-0.5B-Instruct-GGUF',
-    icon: Cpu,
-    cachePayload: {
-      version: '2.5.0',
-      engine: 'qwen25-0.5b-q4',
-      category: 'openweight',
-      repoId: 'Qwen/Qwen2.5-0.5B-Instruct-GGUF',
-      approxWeightSize: '~400 MB',
-      capabilities: ['fast-mobile', 'multilingual', 'structured-json'],
-    },
-  },
-  {
-    id: 'llama32-1b-q4',
-    category: 'openweight',
-    title: 'Llama 3.2 1B Instruct (Q4)',
-    subtitle: 'ক্যারেক্টার ডায়ালগ, সিন আইডিয়া ও দ্রুত অ্যাকশন ব্রেকডাউনের জন্য জনপ্রিয় ফ্রি মডেল',
-    engineLabel: 'Free Open-Weight · WebGPU / GGUF',
-    sizeLabel: 'Profile slot',
-    fullWeightLabel: '~750 MB',
-    ramLabel: '1.5–2 GB RAM',
-    licenseLabel: 'Free · Llama Community',
-    repoId: 'bartowski/Llama-3.2-1B-Instruct-GGUF',
-    icon: Brain,
-    cachePayload: {
-      version: '3.2.0',
-      engine: 'llama32-1b-q4',
-      category: 'openweight',
-      repoId: 'bartowski/Llama-3.2-1B-Instruct-GGUF',
-      approxWeightSize: '~750 MB',
-      capabilities: ['dialogue', 'scene-breakdown', 'action-steps'],
-    },
-  },
-  {
-    id: 'deepseek-r1-1.5b-q4',
-    category: 'openweight',
-    title: 'DeepSeek-R1 Distill Qwen 1.5B (Q4)',
-    subtitle: 'জটিল ফ্রেম-বাই-ফ্রেম টাইমিং, ক্যামেরা মুভ ও রিজনিং প্ল্যানিংয়ের জন্য ~1 GB ফ্রি মডেল',
-    engineLabel: 'Free Open-Weight · Reasoning',
-    sizeLabel: 'Profile slot',
-    fullWeightLabel: '~1.0 GB',
-    ramLabel: '2–3 GB RAM',
-    licenseLabel: 'Free · MIT',
-    repoId: 'bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF',
-    icon: Sparkles,
-    cachePayload: {
-      version: '1.5.0',
-      engine: 'deepseek-r1-distill-1.5b-q4',
-      category: 'openweight',
-      repoId: 'bartowski/DeepSeek-R1-Distill-Qwen-1.5B-GGUF',
-      approxWeightSize: '~1.0 GB',
-      capabilities: ['timing-reasoning', 'camera-plan', 'complex-shots'],
-    },
-  },
-  {
-    id: 'smollm2-360m-q4',
-    category: 'openweight',
-    title: 'SmolLM2 360M Instruct (Q4)',
-    subtitle: 'খুব কম স্টোরেজ ও কম র‍্যাম ফোনের জন্য আল্ট্রা-হালকা ~260 MB ফ্রি মডেল',
-    engineLabel: 'Free Open-Weight · Ultra-Light',
-    sizeLabel: 'Profile slot',
-    fullWeightLabel: '~260 MB',
-    ramLabel: '768 MB RAM',
-    licenseLabel: 'Free · Apache 2.0',
-    repoId: 'HuggingFaceTB/SmolLM2-360M-Instruct-GGUF',
-    icon: Cpu,
-    cachePayload: {
-      version: '2.0.0',
-      engine: 'smollm2-360m-q4',
-      category: 'openweight',
-      repoId: 'HuggingFaceTB/SmolLM2-360M-Instruct-GGUF',
-      approxWeightSize: '~260 MB',
-      capabilities: ['ultra-light', 'low-ram', 'quick-prompts'],
-    },
-  },
-  {
-    id: 'whisper-tiny-onnx',
-    category: 'openweight',
-    title: 'Whisper Tiny Multilingual (ONNX)',
-    subtitle: 'পুরোপুরি অফলাইনে বাংলা ও ইংরেজি ভয়েস রেকর্ডিংকে টেক্সট কমান্ডে রূপান্তর',
-    engineLabel: 'Free Open-Weight · Offline Voice',
-    sizeLabel: 'Profile slot',
-    fullWeightLabel: '~75 MB',
-    ramLabel: '512 MB RAM',
-    licenseLabel: 'Free · MIT',
-    repoId: 'onnx-community/whisper-tiny',
-    icon: Mic,
-    cachePayload: {
-      version: '1.0.0',
-      engine: 'whisper-tiny-onnx',
-      category: 'openweight',
-      repoId: 'onnx-community/whisper-tiny',
-      approxWeightSize: '~75 MB',
-      capabilities: ['offline-stt', 'bn-en-voice', 'low-latency'],
-    },
-  },
 ];
 
 interface EnginePanelProps {
@@ -334,7 +206,6 @@ export function EnginePanel({
   const [downloadProgress, setDownloadProgress] = useState<number>(0);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [confirmClearAll, setConfirmClearAll] = useState(false);
-  const [packFilter, setPackFilter] = useState<'all' | 'builtin' | 'openweight'>('all');
   const [copiedRepoId, setCopiedRepoId] = useState<string | null>(null);
   const [newBlankName, setNewBlankName] = useState('');
   const [confirmDeleteAllProjects, setConfirmDeleteAllProjects] = useState(false);
@@ -354,11 +225,6 @@ export function EnginePanel({
   }, []);
 
   const readyPacks = OFFLINE_MODEL_PACKS.filter((p) => Boolean(offlinePacks[p.id]));
-  const visiblePacks = OFFLINE_MODEL_PACKS.filter((p) =>
-    packFilter === 'all' ? true : p.category === packFilter
-  );
-  const builtinCount = OFFLINE_MODEL_PACKS.filter((p) => p.category === 'builtin').length;
-  const openWeightCount = OFFLINE_MODEL_PACKS.filter((p) => p.category === 'openweight').length;
   const bestPack = OFFLINE_MODEL_PACKS.find((p) => p.best) ?? OFFLINE_MODEL_PACKS[0];
   const activePack = OFFLINE_MODEL_PACKS.find(
     (p) => p.id === activeOfflineModel && Boolean(offlinePacks[p.id])
@@ -837,7 +703,10 @@ export function EnginePanel({
           </div>
         </div>
 
-        {/* Offline Model Packs (Built-in + Free ~75 MB–1 GB Open-Weight Models) */}
+        {/* Real On-Device WebGPU AI Models (~376 MB – 2.2 GB, real download/cache/delete/inference) */}
+        <RealModelManager />
+
+        {/* Built-in Instant Offline Engine Modules */}
         <div className="rounded-2xl bg-[#1C1E24] border border-white/10 p-4 space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -916,45 +785,8 @@ export function EnginePanel({
             </div>
           </div>
 
-          {/* Category Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => setPackFilter('all')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                packFilter === 'all'
-                  ? 'bg-white text-[#141519]'
-                  : 'bg-white/10 text-white/70 hover:bg-white/20'
-              }`}
-            >
-              All ({OFFLINE_MODEL_PACKS.length})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPackFilter('builtin')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                packFilter === 'builtin'
-                  ? 'bg-emerald-400 text-[#141519]'
-                  : 'bg-white/10 text-white/70 hover:bg-white/20'
-              }`}
-            >
-              Built-in Instant ({builtinCount})
-            </button>
-            <button
-              type="button"
-              onClick={() => setPackFilter('openweight')}
-              className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors ${
-                packFilter === 'openweight'
-                  ? 'bg-sky-400 text-[#141519]'
-                  : 'bg-white/10 text-white/70 hover:bg-white/20'
-              }`}
-            >
-              Free ~75MB–1GB Models ({openWeightCount})
-            </button>
-          </div>
-
           <div className="space-y-2.5">
-            {visiblePacks.map((pack) => {
+            {OFFLINE_MODEL_PACKS.map((pack) => {
               const Icon = pack.icon;
               const enabled = Boolean(offlinePacks[pack.id]);
               const isActive = enabled && activeOfflineModel === pack.id;
@@ -1147,8 +979,7 @@ export function EnginePanel({
           </div>
 
           <p className="text-[11px] text-white/55 bg-black/25 rounded-xl px-3 py-2 border border-white/10">
-            <span className="text-emerald-300 font-semibold">Built-in Instant</span> প্যাকগুলো সাথে সাথেই ব্রাউজারে চলে। আর{' '}
-            <span className="text-sky-300 font-semibold">Free ~75 MB–1 GB Models</span> (Gemma 3 1B, Qwen 2.5 0.5B, Llama 3.2 1B, DeepSeek-R1 1.5B, SmolLM2 360M, Whisper Tiny) হলো আসল ওপেন-ওয়েট ফ্রি মডেল—এখানে <span className="font-semibold">Save Profile</span> দিলে শুধু ছোট কনফিগারেশন প্রোফাইল ও মডেল ID সংরক্ষিত হয় (এই ব্রাউজার প্রিভিউয়ে পুরো ১ GB ফাইল ডাউনলোড হয় না)। Android APK / WebGPU বা Ollama/llama.cpp-তে মডেল ID কপি করে আসল ওয়েটস চালাতে পারবেন।
+            এগুলো ইনস্ট্যান্ট <span className="text-emerald-300 font-semibold">Built-in</span> অ্যানিমেশন ইঞ্জিন—WebGPU ছাড়াও যেকোনো ফোনে সাথে সাথে চলে। আর আসল ~376 MB–2.2 GB AI মডেল ডাউনলোড ও চালাতে উপরের <span className="text-sky-300 font-semibold">Real On-Device WebGPU Models</span> প্যানেল ব্যবহার করুন।
           </p>
         </div>
 
