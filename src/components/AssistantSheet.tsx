@@ -98,6 +98,7 @@ export function AssistantSheet({
 }: AssistantSheetProps) {
   const [input, setInput] = useState('');
   const [listening, setListening] = useState(false);
+  const [voiceNote, setVoiceNote] = useState<string | null>(null);
   const [lang, setLang] = useState<'bn-BD' | 'en-US'>('bn-BD');
   const recRef = useRef<SpeechRecInstance | null>(null);
   const scrollRef = useRef<HTMLDivElement | null>(null);
@@ -119,6 +120,7 @@ export function AssistantSheet({
   }, []);
 
   const toggleVoice = () => {
+    setVoiceNote(null);
     if (listening && recRef.current) {
       recRef.current.stop();
       setListening(false);
@@ -131,24 +133,38 @@ export function AssistantSheet({
     };
     const RecCtor = win.SpeechRecognition || win.webkitSpeechRecognition;
     if (!RecCtor) {
-      onSendCommand(''); // no-op guard
-      setInput('Speech input not supported in this browser — type your command');
+      setVoiceNote('এই ব্রাউজারে ভয়েস ইনপুট সাপোর্টেড নয় — লিখে কমান্ড দিন।');
       return;
     }
 
     const rec = new RecCtor();
     rec.lang = lang;
-    rec.interimResults = false;
+    rec.interimResults = true;
     rec.maxAlternatives = 1;
+    let finalSent = false;
     rec.onresult = (ev) => {
-      const transcript = ev.results?.[0]?.[0]?.transcript?.trim();
-      if (transcript) {
-        setInput(transcript);
-        onSendCommand(transcript);
+      const idx = ev.results.length - 1;
+      const res = ev.results?.[idx];
+      const transcript = res?.[0]?.transcript?.trim();
+      if (!transcript) return;
+      const isFinal = (res as unknown as { isFinal?: boolean })?.isFinal !== false;
+      if (isFinal && !finalSent) {
+        finalSent = true;
         setInput('');
+        setVoiceNote(null);
+        onSendCommand(transcript);
+      } else {
+        setInput(transcript);
       }
     };
-    rec.onerror = () => setListening(false);
+    rec.onerror = (ev) => {
+      setListening(false);
+      if (ev?.error === 'not-allowed') {
+        setVoiceNote('মাইক্রোফোন পারমিশন দিন (Settings → Permissions)।');
+      } else if (ev?.error && ev.error !== 'no-speech' && ev.error !== 'aborted') {
+        setVoiceNote('ভয়েস শোনা যায়নি — আবার চেষ্টা করুন।');
+      }
+    };
     rec.onend = () => setListening(false);
     recRef.current = rec;
     setListening(true);
@@ -156,6 +172,7 @@ export function AssistantSheet({
       rec.start();
     } catch {
       setListening(false);
+      setVoiceNote('মাইক্রোফোন চালু করা যায়নি — আবার চেষ্টা করুন।');
     }
   };
 
@@ -319,6 +336,21 @@ export function AssistantSheet({
           </div>
         )}
       </div>
+
+      {/* Voice status banner */}
+      {voiceNote && (
+        <div className="px-3 py-1.5 bg-amber-500/20 border-t border-amber-400/30 text-[11px] text-amber-200 flex items-center justify-between gap-2">
+          <span className="min-w-0 break-words">{voiceNote}</span>
+          <button
+            type="button"
+            onClick={() => setVoiceNote(null)}
+            className="text-amber-100 hover:text-white shrink-0"
+            aria-label="Dismiss voice note"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
       {/* Voice + Text Command Bar */}
       <form

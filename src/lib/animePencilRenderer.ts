@@ -521,96 +521,112 @@ function drawTurningAnimeHead(
   const absYaw = Math.abs(yaw);
   const dir = yaw >= 0 ? 1 : -1;
 
-  // Back hair silhouette (behind head, shifts opposite yaw slightly + trails with hairLag!)
-  const backHairPts: AnimeJoint2D[] = [
-    [-r * (0.98 + absYaw * 0.08), -r * 0.15],
-    [-r * (1.14 - yaw * 0.15) + lagX * 0.65, r * 0.42 + lagY * 0.5],
-    [-r * (0.95 - yaw * 0.2) + lagX, r * 1.05 + lagY],
-    [-r * 0.48 + lagX * 0.9, r * 0.96 + lagY * 0.8],
-    [0 + lagX * 0.75, r * 1.12 + lagY * 0.85],
-    [r * 0.48 + lagX * 0.9, r * 0.94 + lagY * 0.8],
-    [r * (0.92 + yaw * 0.16) + lagX, r * 1.04 + lagY],
-    [r * (1.12 + yaw * 0.12) + lagX * 0.65, r * 0.35 + lagY * 0.5],
-    [r * (0.95 - absYaw * 0.06), -r * 0.2],
+  // Back hair silhouette (sharp layered Japanese anime spikes/locks trailing behind head turn)
+  const backHairSpikes: AnimeJoint2D[][] = [
+    [
+      [-r * (0.94 + absYaw * 0.06), -r * 0.25],
+      [-r * (1.22 - yaw * 0.14) + lagX * 0.65, r * 0.28 + lagY * 0.45],
+      [-r * (1.06 - yaw * 0.2) + lagX, r * 0.96 + lagY * 0.85],
+      [-r * (0.76 - yaw * 0.12) + lagX * 0.72, r * 0.78 + lagY * 0.65],
+    ],
+    [
+      [-r * (0.86 - yaw * 0.08), r * 0.52],
+      [-r * 0.72 + lagX * 0.9, r * 1.16 + lagY],
+      [-r * 0.4 + lagX * 0.85, r * 0.94 + lagY * 0.75],
+    ],
+    [
+      [r * (0.92 + yaw * 0.08), -r * 0.28],
+      [r * (1.24 + yaw * 0.12) + lagX * 0.65, r * 0.24 + lagY * 0.45],
+      [r * (1.08 + yaw * 0.16) + lagX, r * 0.94 + lagY * 0.85],
+      [r * (0.78 + yaw * 0.12) + lagX * 0.72, r * 0.76 + lagY * 0.65],
+    ],
+    [
+      [r * (0.84 + yaw * 0.06), r * 0.5],
+      [r * 0.74 + lagX * 0.9, r * 1.15 + lagY],
+      [r * 0.42 + lagX * 0.85, r * 0.92 + lagY * 0.75],
+    ],
   ];
-  drawGraphiteLine(ctx, sampleSmoothCurve(backHairPts, false, 4), {
-    baseWidth: lw * 0.9,
-    color: inkColor,
-    alpha: style === 'rough-pencil' ? 0.65 : 0.85,
-    wobble: style === 'douga' ? 0.28 : 0.8,
-    seed: seed + 101,
-    doublePass: style !== 'douga',
+  backHairSpikes.forEach((sp, i) => {
+    drawGraphiteLine(ctx, sampleSmoothCurve(sp, false, 3), {
+      baseWidth: lw * 0.88,
+      color: inkColor,
+      alpha: style === 'rough-pencil' ? 0.68 : 0.88,
+      wobble: style === 'douga' ? 0.2 : 0.62,
+      taper: true,
+      seed: seed + 100 + i * 11,
+      doublePass: style !== 'douga',
+    });
   });
 
-  // Jaw / Face contour (rotates dynamically with yaw!)
-  const chinX = yaw * r * 0.34;
-  const chinY = r * (1.06 + pitch * 0.12);
+  // Sharp Japanese anime V-tapered jaw & angled cheekbones (no round cartoon circle!)
+  const chinX = yaw * r * 0.36;
+  const chinY = r * (1.1 + pitch * 0.12);
   const faceOutline: AnimeJoint2D[] = [
-    [-r * (0.86 - yaw * 0.16), -r * 0.22],
-    [-r * (0.88 - yaw * 0.14), r * 0.32],
-    [lerp(-r * 0.52, chinX, absYaw > 0.5 ? 0.55 : 0.2), r * 0.78],
+    [-r * (0.78 - yaw * 0.14), -r * 0.22],
+    [-r * (0.82 - yaw * 0.14), r * 0.26],
+    [lerp(-r * 0.66, chinX, absYaw > 0.5 ? 0.48 : 0.14), r * 0.62],
+    [lerp(-r * 0.34, chinX, absYaw > 0.5 ? 0.6 : 0.2), r * 0.9],
     [chinX, chinY],
-    [lerp(r * 0.52, chinX, absYaw > 0.5 ? 0.55 : 0.2), r * 0.78],
-    [r * (0.88 + yaw * 0.14), r * 0.32],
-    [r * (0.86 + yaw * 0.16), -r * 0.22],
+    [lerp(r * 0.34, chinX, absYaw > 0.5 ? 0.6 : 0.2), r * 0.9],
+    [lerp(r * 0.66, chinX, absYaw > 0.5 ? 0.48 : 0.14), r * 0.62],
+    [r * (0.82 + yaw * 0.14), r * 0.26],
+    [r * (0.78 + yaw * 0.14), -r * 0.22],
   ];
-  if (absYaw > 0.62) {
-    // Crisp 3/4-to-profile nose protrusion on the facing edge!
-    const sideEdgeIdx = dir > 0 ? 5 : 1;
-    faceOutline[sideEdgeIdx] = [dir * r * (0.92 + absYaw * 0.14), r * 0.34];
+  if (absYaw > 0.58) {
+    // Razor-crisp anime 3/4-to-profile nose wedge protruding from cheek contour!
+    const sideEdgeIdx = dir > 0 ? 7 : 1;
+    faceOutline[sideEdgeIdx] = [dir * r * (0.94 + absYaw * 0.14), r * 0.35];
   }
 
   // Clean paper fill inside head
   ctx.save();
   ctx.beginPath();
-  ctx.moveTo(0, -r * 0.96);
-  ctx.arc(0, -r * 0.05, r * 0.92, Math.PI, 0, false);
+  ctx.moveTo(-r * 0.8, -r * 0.22);
+  ctx.arc(0, -r * 0.14, r * 0.84, Math.PI, 0, false);
   for (let i = faceOutline.length - 1; i >= 0; i--) {
     ctx.lineTo(faceOutline[i][0], faceOutline[i][1]);
   }
   ctx.closePath();
-  ctx.fillStyle = style === 'rough-pencil' ? 'rgba(255,255,255,0.72)' : 'rgba(255,255,255,0.95)';
+  ctx.fillStyle = style === 'rough-pencil' ? 'rgba(255,255,255,0.74)' : 'rgba(255,255,255,0.96)';
   ctx.fill();
   ctx.restore();
 
-  // Animator Loomis construction sphere & centerline crosshairs (light blue pencil in genga/rough!)
+  // Animator Loomis sphere + shadow boundary lines (non-photo blue pencil in genga/rough!)
   if (style !== 'douga') {
     ctx.save();
     ctx.strokeStyle = pencilBlue;
-    ctx.globalAlpha = style === 'rough-pencil' ? 0.52 : 0.38;
-    ctx.lineWidth = Math.max(0.9, lw * 0.45);
+    ctx.globalAlpha = style === 'rough-pencil' ? 0.48 : 0.34;
+    ctx.lineWidth = Math.max(0.85, lw * 0.42);
     ctx.beginPath();
-    ctx.ellipse(0, -r * 0.02, r * 0.88, r * 0.88, 0, 0, Math.PI * 2);
+    ctx.ellipse(0, -r * 0.08, r * 0.82, r * 0.84, 0, 0, Math.PI * 2);
     ctx.stroke();
 
-    // Vertical centerline shifting with yaw
     ctx.beginPath();
-    ctx.moveTo(yaw * r * 0.12, -r * 0.98);
-    ctx.quadraticCurveTo(yaw * r * 0.68, r * 0.08, chinX, chinY);
+    ctx.moveTo(yaw * r * 0.1, -r * 0.98);
+    ctx.quadraticCurveTo(yaw * r * 0.68, r * 0.1, chinX, chinY);
     ctx.stroke();
 
-    // Horizontal brow/eye guide shifting with pitch
     ctx.beginPath();
-    ctx.moveTo(-r * 0.86, r * (0.1 + pitch * 0.18));
-    ctx.quadraticCurveTo(yaw * r * 0.48, r * (0.18 + pitch * 0.24), r * 0.86, r * (0.1 + pitch * 0.18));
+    ctx.moveTo(-r * 0.8, r * (0.12 + pitch * 0.16));
+    ctx.quadraticCurveTo(yaw * r * 0.46, r * (0.2 + pitch * 0.22), r * 0.8, r * (0.12 + pitch * 0.16));
     ctx.stroke();
     ctx.restore();
   }
 
-  // Visible Ear(s) — hidden on far side as head turns!
+  // Visible Ear(s) with crisp inner helix line
   const drawEar = (earSide: -1 | 1, earScale: number) => {
-    const ex = earSide * r * (0.9 - (earSide === dir ? absYaw * 0.35 : -absYaw * 0.06));
-    const ey = r * (0.28 + pitch * 0.06);
+    const ex = earSide * r * (0.83 - (earSide === dir ? absYaw * 0.34 : -absYaw * 0.05));
+    const ey = r * (0.24 + pitch * 0.06);
     const earPts: AnimeJoint2D[] = [
       [ex, ey - r * 0.14],
-      [ex + earSide * r * 0.18 * earScale, ey],
-      [ex + earSide * r * 0.08 * earScale, ey + r * 0.24],
-      [ex, ey + r * 0.22],
+      [ex + earSide * r * 0.16 * earScale, ey - r * 0.04],
+      [ex + earSide * r * 0.08 * earScale, ey + r * 0.22],
+      [ex, ey + r * 0.2],
     ];
-    drawGraphiteLine(ctx, sampleSmoothCurve(earPts, false, 4), {
-      baseWidth: lw * 0.72,
+    drawGraphiteLine(ctx, sampleSmoothCurve(earPts, false, 3), {
+      baseWidth: lw * 0.68,
       color: inkColor,
-      wobble: style === 'douga' ? 0.22 : 0.55,
+      wobble: style === 'douga' ? 0.18 : 0.45,
       seed: seed + 130 + earSide * 9,
       doublePass: false,
     });
@@ -618,89 +634,139 @@ function drawTurningAnimeHead(
   if (yaw < 0.42) drawEar(-1, clamp(1 - yaw * 0.4, 0.5, 1.1));
   if (yaw > -0.42) drawEar(1, clamp(1 + yaw * 0.4, 0.5, 1.1));
 
-  // Crisp jaw line ink
-  drawGraphiteLine(ctx, sampleSmoothCurve(faceOutline, false, 6), {
-    baseWidth: lw,
+  // Crisp angled anime jawline ink
+  drawGraphiteLine(ctx, sampleSmoothCurve(faceOutline, false, 4), {
+    baseWidth: lw * 0.96,
     color: inkColor,
-    alpha: 0.96,
-    wobble: style === 'douga' ? 0.24 : 0.68,
+    alpha: 0.98,
+    wobble: style === 'douga' ? 0.18 : 0.52,
     seed: seed + 145,
     doublePass: style !== 'douga',
   });
 
-  // Anime Eyes (auto-foreshortened with yaw!)
-  const eyeCenterY = r * (0.26 + pitch * 0.18);
+  // Under-jaw & side cheek anime genga shadow hatching
+  if (style !== 'douga') {
+    const shadeSide = yaw >= 0 ? -1 : 1;
+    for (let h = 0; h < 3; h++) {
+      const hy = r * (0.72 + h * 0.08);
+      drawGraphiteLine(
+        ctx,
+        [
+          [shadeSide * r * (0.48 - h * 0.08), hy],
+          [shadeSide * r * (0.28 - h * 0.06), hy + r * 0.08],
+        ],
+        { baseWidth: lw * 0.34, color: '#64748B', alpha: 0.28, wobble: 0.2, seed: seed + 155 + h, doublePass: false }
+      );
+    }
+  }
+
+  // Razor-sharp Japanese anime winged almond eyes (NOT round cartoon circles!)
+  const eyeCenterY = r * (0.28 + pitch * 0.16);
   const drawEye = (eyeSide: -1 | 1) => {
     const foreshorten =
-      eyeSide === dir ? clamp(1 - absYaw * 0.52, 0.25, 1) : clamp(1 - absYaw * 0.18, 0.68, 1);
-    if (eyeSide === dir && absYaw > 0.85) return; // Fully turned into side profile
-    const eyeX = eyeSide * r * 0.36 + yaw * r * 0.32;
-    const eyeW = r * 0.24 * foreshorten;
-    const eyeH = r * 0.22 * Math.max(0.08, eyeOpen);
+      eyeSide === dir ? clamp(1 - absYaw * 0.54, 0.22, 1) : clamp(1 - absYaw * 0.16, 0.72, 1);
+    if (eyeSide === dir && absYaw > 0.84) return;
+    const eyeX = eyeSide * r * 0.33 + yaw * r * 0.31;
+    const eyeW = r * 0.25 * foreshorten;
+    const eyeH = r * 0.155 * Math.max(0.08, eyeOpen);
 
-    // Upper anime eyelash curve
+    // Sleek angled double-wing upper eyelash
+    const outerLift = eyeSide * r * 0.045;
     const lashPts: AnimeJoint2D[] = [
-      [eyeX - eyeW * 1.05, eyeCenterY - eyeH * 0.25],
-      [eyeX, eyeCenterY - eyeH * 0.95],
-      [eyeX + eyeW * 1.05, eyeCenterY - eyeH * 0.2],
+      [eyeX - eyeW * 1.08, eyeCenterY - eyeH * 0.12 - (eyeSide === -1 ? outerLift : 0)],
+      [eyeX - eyeW * 0.15, eyeCenterY - eyeH * 0.92],
+      [eyeX + eyeW * 1.08, eyeCenterY - eyeH * 0.12 - (eyeSide === 1 ? outerLift : 0)],
     ];
-    drawGraphiteLine(ctx, sampleSmoothCurve(lashPts, false, 5), {
-      baseWidth: lw * 1.25,
+    drawGraphiteLine(ctx, sampleSmoothCurve(lashPts, false, 4), {
+      baseWidth: lw * 1.42,
       color: inkColor,
-      alpha: 0.98,
-      wobble: style === 'douga' ? 0.18 : 0.42,
+      alpha: 0.99,
+      wobble: style === 'douga' ? 0.14 : 0.32,
       seed: seed + 170 + eyeSide * 11,
       doublePass: false,
     });
 
-    if (eyeOpen > 0.22) {
-      // Iris
-      const gx = clamp(head.lookX + yaw * 0.25, -1, 1) * eyeW * 0.28;
-      const gy = clamp(head.lookY + pitch * 0.2, -1, 1) * eyeH * 0.22;
-      ctx.save();
-      ctx.beginPath();
-      ctx.ellipse(eyeX + gx, eyeCenterY + gy, eyeW * 0.58, eyeH * 0.68, 0, 0, Math.PI * 2);
-      ctx.fillStyle = style === 'rough-pencil' ? 'rgba(40,48,64,0.68)' : '#252A36';
-      ctx.fill();
-      ctx.beginPath();
-      ctx.arc(eyeX + gx - eyeW * 0.18, eyeCenterY + gy - eyeH * 0.24, Math.max(1.2, r * 0.055), 0, Math.PI * 2);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fill();
-      ctx.restore();
-
-      // Lower lash hint
-      drawGraphiteLine(
-        ctx,
-        [
-          [eyeX - eyeW * 0.55, eyeCenterY + eyeH * 0.65],
-          [eyeX + eyeW * 0.55, eyeCenterY + eyeH * 0.65],
-        ],
-        { baseWidth: lw * 0.55, color: inkColor, alpha: 0.6, wobble: 0.3, seed: seed + 185, doublePass: false }
-      );
-    }
-
-    // Eyebrow driven by expression
-    const browSlope =
-      head.expression === 'determined'
-        ? eyeSide * r * 0.09
-        : head.expression === 'sad'
-          ? -eyeSide * r * 0.08
-          : head.expression === 'surprised'
-            ? -r * 0.05
-            : 0;
-    const browLift = head.expression === 'surprised' ? -r * 0.12 : 0;
-    const browY = eyeCenterY - r * 0.29 + browLift;
+    // Subtle anime upper eyelid crease line
     drawGraphiteLine(
       ctx,
       [
-        [eyeX - eyeW * 0.9, browY - browSlope],
-        [eyeX + eyeW * 0.9, browY + browSlope],
+        [eyeX - eyeW * 0.65, eyeCenterY - eyeH * 1.25],
+        [eyeX + eyeW * 0.65, eyeCenterY - eyeH * 1.28],
+      ],
+      { baseWidth: lw * 0.38, color: inkColor, alpha: 0.45, wobble: 0.15, seed: seed + 175, doublePass: false }
+    );
+
+    if (eyeOpen > 0.22) {
+      const gx = clamp(head.lookX + yaw * 0.25, -1, 1) * eyeW * 0.22;
+      const gy = clamp(head.lookY + pitch * 0.18, -1, 1) * eyeH * 0.18;
+      const irisR = eyeW * 0.48;
+      const irisH = eyeH * 0.88;
+
+      ctx.save();
+      // Multi-tone anime iris gradient
+      const grad = ctx.createLinearGradient(eyeX + gx, eyeCenterY + gy - irisH, eyeX + gx, eyeCenterY + gy + irisH);
+      grad.addColorStop(0, '#12151C');
+      grad.addColorStop(0.55, '#2E3647');
+      grad.addColorStop(1, '#78849A');
+      ctx.beginPath();
+      ctx.ellipse(eyeX + gx, eyeCenterY + gy + eyeH * 0.06, irisR, irisH, 0, 0, Math.PI * 2);
+      ctx.fillStyle = style === 'rough-pencil' ? 'rgba(30,36,48,0.75)' : grad;
+      ctx.fill();
+      ctx.strokeStyle = inkColor;
+      ctx.lineWidth = Math.max(0.9, lw * 0.48);
+      ctx.stroke();
+
+      // Tiny dark pupil center
+      ctx.beginPath();
+      ctx.ellipse(eyeX + gx, eyeCenterY + gy + eyeH * 0.08, irisR * 0.38, irisH * 0.42, 0, 0, Math.PI * 2);
+      ctx.fillStyle = '#0F1218';
+      ctx.fill();
+
+      // Sharp dual anime specular catchlights
+      ctx.beginPath();
+      ctx.arc(eyeX + gx - irisR * 0.36, eyeCenterY + gy - irisH * 0.32, Math.max(1.2, r * 0.044), 0, Math.PI * 2);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.beginPath();
+      ctx.arc(eyeX + gx + irisR * 0.32, eyeCenterY + gy + irisH * 0.36, Math.max(0.8, r * 0.022), 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.fill();
+      ctx.restore();
+
+      // Crisp lower eyelid outer corner tick
+      drawGraphiteLine(
+        ctx,
+        [
+          [eyeX - eyeW * 0.6, eyeCenterY + eyeH * 0.92],
+          [eyeX + eyeW * 0.62, eyeCenterY + eyeH * 0.88],
+        ],
+        { baseWidth: lw * 0.52, color: inkColor, alpha: 0.72, wobble: 0.2, seed: seed + 185, doublePass: false }
+      );
+    }
+
+    // Razor-thin slanted Japanese anime eyebrow
+    const browSlope =
+      head.expression === 'determined'
+        ? eyeSide * r * 0.095
+        : head.expression === 'sad'
+          ? -eyeSide * r * 0.08
+          : head.expression === 'surprised'
+            ? -r * 0.04
+            : eyeSide * r * 0.025;
+    const browLift = head.expression === 'surprised' ? -r * 0.1 : 0;
+    const browY = eyeCenterY - r * 0.23 + browLift;
+    drawGraphiteLine(
+      ctx,
+      [
+        [eyeX - eyeW * 0.98, browY - browSlope],
+        [eyeX + eyeW * 0.96, browY + browSlope],
       ],
       {
-        baseWidth: lw * 0.72,
+        baseWidth: lw * 0.68,
         color: inkColor,
-        alpha: 0.9,
-        wobble: 0.35,
+        alpha: 0.94,
+        wobble: 0.22,
+        taper: true,
         seed: seed + 200 + eyeSide * 5,
         doublePass: false,
       }
@@ -709,50 +775,53 @@ function drawTurningAnimeHead(
   drawEye(-1);
   drawEye(1);
 
-  // Nose bridge (subtle dot on front, crisp anime wedge on 3/4 & profile!)
-  const noseX = yaw * r * 0.44;
-  const noseY = r * (0.48 + pitch * 0.16);
+  // Subtle sculpted anime nose bridge shadow + tip
+  const noseX = yaw * r * 0.42;
+  const noseY = r * (0.5 + pitch * 0.14);
   const nosePts: AnimeJoint2D[] =
-    absYaw < 0.22
+    absYaw < 0.2
       ? [
-          [noseX, noseY - r * 0.02],
-          [noseX + dir * r * 0.04, noseY + r * 0.05],
+          [noseX, noseY - r * 0.03],
+          [noseX + dir * r * 0.03, noseY + r * 0.055],
         ]
       : [
-          [noseX - dir * r * 0.04, noseY - r * 0.1],
-          [noseX + dir * r * (0.1 + absYaw * 0.1), noseY + r * 0.03],
-          [noseX, noseY + r * 0.08],
+          [noseX - dir * r * 0.03, noseY - r * 0.14],
+          [noseX + dir * r * (0.09 + absYaw * 0.1), noseY + r * 0.02],
+          [noseX, noseY + r * 0.075],
         ];
   drawGraphiteLine(ctx, nosePts, {
-    baseWidth: lw * 0.6,
+    baseWidth: lw * 0.52,
     color: inkColor,
-    alpha: 0.85,
-    wobble: 0.25,
+    alpha: 0.88,
+    wobble: 0.18,
     seed: seed + 215,
     doublePass: false,
   });
 
-  // Mouth (shifts with yaw + opens with mouthOpen)
-  const mouthX = yaw * r * 0.38;
-  const mouthY = r * (0.72 + pitch * 0.12);
-  const mouthW = r * (0.17 - absYaw * 0.05);
+  // Crisp anime mouth + subtle lower lip shadow tick
+  const mouthX = yaw * r * 0.36;
+  const mouthY = r * (0.76 + pitch * 0.11);
+  const mouthW = r * (0.145 - absYaw * 0.045);
   const smileBend =
     head.expression === 'happy'
-      ? r * 0.09
+      ? r * 0.065
       : head.expression === 'sad'
-        ? -r * 0.08
+        ? -r * 0.06
         : head.expression === 'determined'
-          ? -r * 0.02
-          : r * 0.02;
+          ? -r * 0.015
+          : r * 0.01;
   if (mouthOpen > 0.25 || head.expression === 'surprised') {
-    const mh = r * (0.06 + mouthOpen * 0.14);
+    const mh = r * (0.05 + mouthOpen * 0.12);
     ctx.save();
     ctx.beginPath();
-    ctx.ellipse(mouthX, mouthY + mh * 0.2, mouthW * 0.78, mh, 0, 0, Math.PI * 2);
-    ctx.fillStyle = '#334155';
+    ctx.moveTo(mouthX - mouthW * 0.75, mouthY - mh * 0.25);
+    ctx.quadraticCurveTo(mouthX, mouthY - mh * 0.55, mouthX + mouthW * 0.75, mouthY - mh * 0.25);
+    ctx.quadraticCurveTo(mouthX, mouthY + mh * 1.15, mouthX - mouthW * 0.75, mouthY - mh * 0.25);
+    ctx.closePath();
+    ctx.fillStyle = '#2B313D';
     ctx.fill();
     ctx.strokeStyle = inkColor;
-    ctx.lineWidth = Math.max(1, lw * 0.65);
+    ctx.lineWidth = Math.max(0.9, lw * 0.58);
     ctx.stroke();
     ctx.restore();
   } else {
@@ -768,98 +837,140 @@ function drawTurningAnimeHead(
         4
       ),
       {
-        baseWidth: lw * 0.66,
+        baseWidth: lw * 0.62,
         color: inkColor,
-        alpha: 0.9,
-        wobble: 0.25,
+        alpha: 0.92,
+        wobble: 0.18,
         seed: seed + 230,
         doublePass: false,
       }
     );
+    drawGraphiteLine(
+      ctx,
+      [
+        [mouthX - mouthW * 0.25, mouthY + r * 0.08],
+        [mouthX + mouthW * 0.25, mouthY + r * 0.08],
+      ],
+      { baseWidth: lw * 0.3, color: '#64748B', alpha: 0.38, wobble: 0.1, seed: seed + 235, doublePass: false }
+    );
   }
 
-  // Flowing Anime Bangs & Crown Hair (secondary motion via hairLag!)
-  const crownTop: AnimeJoint2D = [yaw * r * 0.05 + lagX * 0.25, -r * 1.12];
-  const bangTufts: AnimeJoint2D[][] = [
+  // Sharp layered Japanese anime bangs & sweeping side-locks (overlapping triangular tufts!)
+  const crownTop: AnimeJoint2D = [yaw * r * 0.05 + lagX * 0.22, -r * 1.18];
+  const lockPolys: AnimeJoint2D[][] = [
+    // Left sharp side-lock framing jawline
     [
-      [-r * 0.9, -r * 0.3],
-      [-r * 1.0 + lagX * 0.6, r * 0.28 + lagY * 0.5],
-      [-r * 0.72 + lagX * 0.9, r * 0.7 + lagY * 0.85],
+      [-r * 0.88, -r * 0.35],
+      [-r * 1.02 + lagX * 0.55, r * 0.28 + lagY * 0.4],
+      [-r * 0.66 + lagX * 0.92, r * 0.88 + lagY * 0.85],
+      [-r * 0.72 + lagX * 0.4, r * 0.2 + lagY * 0.25],
     ],
+    // Left sweeping bang wedge
     [
-      [-r * 0.6, -r * 0.82],
-      [-r * 0.45 + lagX * 0.4, -r * 0.22 + lagY * 0.4],
-      [-r * 0.38 + lagX * 0.65, r * 0.18 + lagY * 0.5],
+      [-r * 0.62, -r * 0.9],
+      [-r * 0.5 + lagX * 0.35, -r * 0.28 + lagY * 0.28],
+      [-r * 0.32 + lagX * 0.68, r * 0.26 + lagY * 0.48],
+      [-r * 0.26 + lagX * 0.25, -r * 0.3 + lagY * 0.2],
     ],
+    // Center razor-sharp anime forelock splitting eyebrows
     [
-      [-r * 0.15, -r * 0.94],
-      [yaw * r * 0.18 + lagX * 0.45, -r * 0.3 + lagY * 0.35],
-      [yaw * r * 0.26 + lagX * 0.7, r * 0.16 + lagY * 0.45],
+      [-r * 0.2, -r * 1.02],
+      [yaw * r * 0.12 + lagX * 0.4, -r * 0.24 + lagY * 0.32],
+      [yaw * r * 0.18 + lagX * 0.76, r * 0.3 + lagY * 0.5],
+      [yaw * r * 0.26 + lagX * 0.28, -r * 0.34 + lagY * 0.22],
     ],
+    // Right sweeping bang wedge
     [
-      [r * 0.35, -r * 0.85],
-      [r * 0.42 + lagX * 0.45, -r * 0.22 + lagY * 0.35],
-      [r * 0.52 + lagX * 0.65, r * 0.2 + lagY * 0.48],
+      [r * 0.26, -r * 0.94],
+      [r * 0.38 + lagX * 0.35, -r * 0.28 + lagY * 0.28],
+      [r * 0.56 + lagX * 0.68, r * 0.24 + lagY * 0.46],
+      [r * 0.58 + lagX * 0.25, -r * 0.32 + lagY * 0.22],
     ],
+    // Right sharp side-lock framing jawline
     [
-      [r * 0.88, -r * 0.32],
-      [r * 0.98 + lagX * 0.6, r * 0.25 + lagY * 0.5],
-      [r * 0.74 + lagX * 0.9, r * 0.7 + lagY * 0.85],
+      [r * 0.86, -r * 0.38],
+      [r * 1.0 + lagX * 0.55, r * 0.25 + lagY * 0.4],
+      [r * 0.68 + lagX * 0.92, r * 0.86 + lagY * 0.85],
+      [r * 0.72 + lagX * 0.4, r * 0.18 + lagY * 0.25],
     ],
   ];
 
-  // Outer crown arc
+  // Outer spiky crown silhouette
   drawGraphiteLine(
     ctx,
     sampleSmoothCurve(
       [
-        [-r * 1.0, -r * 0.12],
-        [-r * 0.85, -r * 0.82],
+        [-r * 0.98, -r * 0.18],
+        [-r * 1.06, -r * 0.62],
+        [-r * 0.76, -r * 0.92],
+        [-r * 0.56, -r * 1.1],
         crownTop,
-        [r * 0.85, -r * 0.82],
-        [r * 1.0, -r * 0.12],
+        [r * 0.54, -r * 1.08],
+        [r * 0.8, -r * 0.9],
+        [r * 1.06, -r * 0.6],
+        [r * 0.98, -r * 0.18],
       ],
       false,
-      5
+      4
     ),
     {
-      baseWidth: lw * 1.05,
+      baseWidth: lw * 1.04,
       color: inkColor,
-      alpha: 0.96,
-      wobble: style === 'douga' ? 0.25 : 0.75,
+      alpha: 0.98,
+      wobble: style === 'douga' ? 0.2 : 0.6,
       seed: seed + 250,
       doublePass: style !== 'douga',
     }
   );
 
-  bangTufts.forEach((tuft, idx) => {
-    drawGraphiteLine(ctx, sampleSmoothCurve(tuft, false, 4), {
-      baseWidth: lw * 0.86,
+  // Fill white backing + crisp ink edges on each foreground lock so bangs cleanly overlap eyes!
+  lockPolys.forEach((poly, idx) => {
+    ctx.save();
+    ctx.beginPath();
+    ctx.moveTo(poly[0][0], poly[0][1]);
+    for (let k = 1; k < poly.length; k++) ctx.lineTo(poly[k][0], poly[k][1]);
+    ctx.closePath();
+    ctx.fillStyle = style === 'rough-pencil' ? 'rgba(255,255,255,0.64)' : 'rgba(255,255,255,0.9)';
+    ctx.fill();
+    ctx.restore();
+
+    drawGraphiteLine(ctx, sampleSmoothCurve([poly[0], poly[1], poly[2]], false, 3), {
+      baseWidth: lw * 0.88,
       color: inkColor,
-      alpha: 0.92,
-      wobble: style === 'douga' ? 0.22 : 0.65,
+      alpha: 0.95,
+      wobble: style === 'douga' ? 0.18 : 0.48,
       taper: true,
       seed: seed + 270 + idx * 9,
       doublePass: style !== 'douga',
     });
+    drawGraphiteLine(ctx, sampleSmoothCurve([poly[2], poly[3], poly[0]], false, 3), {
+      baseWidth: lw * 0.68,
+      color: inkColor,
+      alpha: 0.88,
+      wobble: style === 'douga' ? 0.18 : 0.45,
+      taper: true,
+      seed: seed + 300 + idx * 9,
+      doublePass: false,
+    });
   });
 
-  // Anime hair sheen zig-zag pencil highlight
+  // Classic Japanese anime hair angel-ring sheen highlight
   if (style !== 'rough-pencil') {
     drawGraphiteLine(
       ctx,
       [
-        [-r * 0.45, -r * 0.58],
-        [-r * 0.25, -r * 0.64],
-        [0, -r * 0.55],
-        [r * 0.28, -r * 0.62],
-        [r * 0.46, -r * 0.56],
+        [-r * 0.56, -r * 0.6],
+        [-r * 0.34, -r * 0.72],
+        [-r * 0.12, -r * 0.58],
+        [r * 0.14, -r * 0.7],
+        [r * 0.36, -r * 0.58],
+        [r * 0.56, -r * 0.66],
       ],
       {
-        baseWidth: lw * 0.42,
+        baseWidth: lw * 0.38,
         color: '#64748B',
-        alpha: 0.35,
-        wobble: 0.25,
+        alpha: 0.38,
+        wobble: 0.18,
         seed: seed + 320,
         doublePass: false,
       }
